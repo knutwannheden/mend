@@ -57,7 +57,7 @@ A path is absolute or relative to the current directory. `Add File` creates a fi
 
 Each chunk starts with `@@`. Its context lines start with a space, its removed lines with `-` and its added lines with `+`. The context and removed lines are what the chunk matches in the file, and the added lines go exactly where they stand among them. The chunks of one file may come in any order.
 
-Most chunks need nothing after the `@@`, since their context and removed lines occur once in the file. When they occur more than once, mend names the places, and another context line or an anchor tells them apart.
+Most chunks need nothing after the `@@`, since their context and removed lines occur once in the file. When they occur more than once, mend names the places, and context lines that differ between them pick out one.
 
 A chunk of only added lines and no anchor goes at the end of the file. To add lines anywhere else, give a line beside them as context:
 
@@ -84,7 +84,7 @@ To insert before a line, give it as a context line after the `+` lines. Before a
 
 The text after `@@` is the chunk's anchor. It names a line of the file, whole or by its start, such as a function signature up to its `(`.
 
-A chunk is placed below its anchor and above the next anchor of a later chunk, so an anchor tells apart text that occurs more than once, even when the line that tells it apart is far above the change. This changes the line in `save` even when `load` has the same one:
+A chunk is placed below its anchor and above the next anchor of a later chunk. So an anchor tells copies apart when the others are all above it, or when a later chunk's anchor cuts off those below. This changes the line in `save` even when `load` has the same one:
 
 ```
 @@ def save():
@@ -116,7 +116,7 @@ A chunk that matches several places is rejected with their line numbers.
 
 ```
 src/app.py: chunk 1 of 1 matches 2 places, at lines 14, 52
-  add context lines or an `@@` anchor line so that it matches only one
+  add context lines that differ between them, so that it matches only one
 ```
 
 A chunk that matches nothing reports where it comes closest.
@@ -237,7 +237,7 @@ Use `mend` for hand-written changes to existing files, in place of your edit too
 - Always quote the delimiter as `<<'EOF'`. Unquoted, the shell expands `$name`, backticks and `$(…)` inside the patch. For a path prefix, pass `-C <dir>`.
 - Chain what depends on the edit with `&&` on the heredoc line. A command on the next line runs even when the patch failed.
 - Start each chunk with a bare `@@`. Its context and `-` lines have to match exactly one place, and its `+` lines go exactly where they stand among them. A bare chunk of only `+` lines goes at the end of the file, so give a line beside them as context.
-- When mend reports several places, add a context line, or an `@@ <line>` anchor that names a line above the change, whole or by its start. The chunk then has to lie below the anchor and above the next one.
+- When mend reports several places, add context lines that differ between them. An `@@ <line>` anchor names a line of the file, whole or by its start. The chunk then has to match once between it and the next anchor, so an anchor helps when the other copies are above it.
 - To insert before a line, give that line as context after the `+` lines. Before a function, that is the first line of its comment or attribute.
 - Exit 1 means nothing was written. Stderr names the candidate places or the closest one, so correct the chunk from it.
 - `--check --diff` previews a patch. `--revert --then '<command>'` makes a temporary edit such as a mutation check.

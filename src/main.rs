@@ -86,7 +86,7 @@ Patch format:
 
   A chunk line starts with a space (context), `-` (removed) or `+` (added).
   Most chunks need no anchor, since their context and `-` lines occur once in the
-  file. When they match several places, add a context line or an anchor.
+  file. When they match several places, add context lines that differ between them.
   A chunk of only `+` lines goes right after its @@ anchor line, which has to name
   only one line, or at the end of the file when it has no anchor or ends with
   *** End of File. Without an anchor, give a line beside the added lines as context.

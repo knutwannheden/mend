@@ -109,7 +109,7 @@ fn chunk_matching_several_places_is_rejected_with_their_lines() {
     assert_eq!(
         error("x = 1\ny = 2\nx = 1\n", "@@\n-x = 1\n+x = 3"),
         "f.txt: chunk 1 of 1 matches 2 places, at lines 1, 3\n  \
-         add context lines or an `@@` anchor line so that it matches only one"
+         add context lines that differ between them, so that it matches only one"
     );
 }
 
@@ -174,7 +174,7 @@ fn chunk_above_the_previous_one_applies_where_it_matches_exactly_once() {
     assert_eq!(
         error("x\ny\nx\nz\n", "@@\n-z\n+Z\n@@\n-x\n+X"),
         "f.txt: chunk 2 of 2 matches 2 places, at lines 1, 3\n  \
-         add context lines or an `@@` anchor line so that it matches only one"
+         add context lines that differ between them, so that it matches only one"
     );
 }
 

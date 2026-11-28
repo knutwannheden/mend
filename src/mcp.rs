@@ -34,10 +34,10 @@ Each chunk matches exactly one place, and added lines go exactly where they stan
 lines. Most chunks need nothing after `@@`, since their context and removed lines occur once \
 in the file. A bare `@@` chunk of only `+` lines goes at the end of the file, so give a line \
 beside them as context. To insert before a line, give that line as context after the `+` \
-lines. When a chunk matches several places, add a context line or an `@@ <line>` anchor above \
-the change. An anchor names a line of the file, whole or by its start, and the chunk goes below \
-it and above the next one. A failed call wrote nothing, and its message names the candidate \
-places or the closest one.";
+lines. When a chunk matches several places, add context lines that differ between them. An \
+`@@ <line>` anchor names a line of the file, whole or by its start, and the chunk then has to \
+match once between it and the next anchor. A failed call wrote nothing, and its message names \
+the candidate places or the closest one.";
 
 /// Answers one JSON-RPC message per line until stdin ends.
 pub fn serve() -> ExitCode {

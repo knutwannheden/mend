@@ -256,7 +256,7 @@ fn compute_replacements(
             Match::Many(found) => {
                 return Err(ApplyPatchError::DoesNotApply(format!(
                     "{chunk_label} matches {} places, at {}\n  \
-                     add context lines or an `@@` anchor line so that it matches only one",
+                     add context lines that differ between them, so that it matches only one",
                     found.len(),
                     line_numbers(&found)
                 )));
