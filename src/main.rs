@@ -61,7 +61,8 @@ Either every file the patch names is changed, or none is.
   mend <<'EOF' && make test
   *** Begin Patch
   *** Update File: src/config.py
-  @@ def load():
+  @@
+   def load():
   -    retries = 3
   +    retries = 5
   *** Add File: notes/retries.md
@@ -84,9 +85,11 @@ Patch format:
   *** End of File          After a chunk: it must match at the end of the file
 
   A chunk line starts with a space (context), `-` (removed) or `+` (added).
+  Most chunks need no anchor, since their context and `-` lines occur once in the
+  file. When they match several places, add context lines that differ between them.
   A chunk of only `+` lines goes right after its @@ anchor line, which has to name
   only one line, or at the end of the file when it has no anchor or ends with
-  *** End of File.
+  *** End of File. Without an anchor, give a line beside the added lines as context.
   To insert before a line, give that line as a context line after the `+` lines.
   Before a function with a comment above it, that line is the comment's first line.
   Added lines that end a chunk with a copy of the line just above them are rejected

@@ -6,7 +6,7 @@
 mend <<'EOF' && ./gradlew test
 *** Begin Patch
 *** Update File: src/Greeter.java
-@@ class Greeter
+@@
 -    String greeting = "hello";
 +    String greeting = "hi";
 *** Add File: docs/greeting.md
@@ -45,7 +45,7 @@ It is tested on Linux and macOS.
 *** Delete File: <path>
 *** Update File: <path>
 *** Move to: <new path>
-@@ <anchor line>
+@@
  <context line>
 -<removed line>
 +<added line>
@@ -55,41 +55,22 @@ It is tested on Linux and macOS.
 
 A path is absolute or relative to the current directory. `Add File` creates a file from the `+` lines that follow, and replaces the whole file when the path exists. `Delete File` deletes one. `Update File` changes one through chunks, and an optional `*** Move to:` right after it also renames the file.
 
-Each chunk starts with `@@`. Its context lines start with a space, its removed lines with `-` and its added lines with `+`. The context and removed lines are what the chunk matches in the file, and the added lines go exactly where they stand among them. The chunks of one file may come in any order, and several may name the same anchor.
+Each chunk starts with `@@`. Its context lines start with a space, its removed lines with `-` and its added lines with `+`. The context and removed lines are what the chunk matches in the file, and the added lines go exactly where they stand among them. The chunks of one file may come in any order.
 
-### Anchors
+Most chunks need nothing after the `@@`, since their context and removed lines occur once in the file. When they occur more than once, mend names the places, and context lines that differ between them pick out one.
 
-The text after `@@` is the chunk's anchor. It names a line of the file, whole or by its start, such as a function signature up to its `(`. A bare `@@` gives no anchor.
-
-A chunk is placed below its anchor and above the next anchor of a later chunk, so an anchor tells apart text that occurs more than once. This changes the line in `save` even when `load` has the same one:
+A chunk of only added lines and no anchor goes at the end of the file. To add lines anywhere else, give a line beside them as context:
 
 ```
-@@ def save():
--    retries = 3
-+    retries = 5
-```
-
-An anchor that names several lines stands for the first of them below the previous chunk, and the chunk's own lines have to pick out one place below it.
-
-A chunk whose own lines include its anchor line is placed with that line on the anchor, so it can change the anchor line or add lines before it:
-
-```
-@@ def load():
--def load():
-+def load(path):
-```
-
-A chunk of only `+` lines goes right after its anchor line, so its anchor has to name only one line:
-
-```
-@@ import os
+@@
+ import os
 +import sys
 ```
 
-To insert before a line, name it as the anchor and repeat it as a context line after the `+` lines. Before a function with a comment above it, name the function and start the context with the comment's first line, or the added lines go between the comment and the function:
+To insert before a line, give it as a context line after the `+` lines. Before a function with a comment above it, start the context with the comment's first line, or the added lines go between the comment and the function:
 
 ```
-@@ def load():
+@@
 +def exists(path):
 +    return os.path.exists(path)
 +
@@ -97,7 +78,25 @@ To insert before a line, name it as the anchor and repeat it as a context line a
  def load():
 ```
 
-`*** End of File` after a chunk makes it match at the end of the file. A chunk of only `+` lines goes there when it ends with `*** End of File` or has no anchor.
+`*** End of File` after a chunk makes it match at the end of the file.
+
+### Anchors
+
+The text after `@@` is the chunk's anchor. It names a line of the file, whole or by its start, such as a function signature up to its `(`.
+
+A chunk is placed below its anchor and above the next anchor of a later chunk. So an anchor tells copies apart when the others are all above it, or when a later chunk's anchor cuts off those below. This changes the line in `save` even when `load` has the same one:
+
+```
+@@ def save():
+-    retries = 3
++    retries = 5
+```
+
+An anchor that names several lines stands for the first of them below the previous chunk, and the chunk's own lines have to pick out one place below it. Several chunks may name the same anchor.
+
+A chunk whose own lines include its anchor line is placed with that line on the anchor, so it can change the anchor line or add lines before it. A bare `@@` with the same lines does the same.
+
+A chunk of only `+` lines goes right after its anchor line, so its anchor has to name only one line. One that ends with `*** End of File` goes at the end of the file.
 
 ## How a chunk finds its place
 
@@ -117,7 +116,7 @@ A chunk that matches several places is rejected with their line numbers.
 
 ```
 src/app.py: chunk 1 of 1 matches 2 places, at lines 14, 52
-  add context lines or an `@@` anchor line so that it matches only one
+  add context lines that differ between them, so that it matches only one
 ```
 
 A chunk that matches nothing reports where it comes closest.
@@ -226,7 +225,8 @@ Use `mend` for hand-written changes to existing files, in place of your edit too
     mend <<'EOF' && make test
     *** Begin Patch
     *** Update File: src/config.py
-    @@ def load():
+    @@
+     def load():
     -    retries = 3
     +    retries = 5
     *** Add File: notes/retries.md
@@ -236,8 +236,8 @@ Use `mend` for hand-written changes to existing files, in place of your edit too
 
 - Always quote the delimiter as `<<'EOF'`. Unquoted, the shell expands `$name`, backticks and `$(…)` inside the patch. For a path prefix, pass `-C <dir>`.
 - Chain what depends on the edit with `&&` on the heredoc line. A command on the next line runs even when the patch failed.
-- Each chunk matches exactly one place. Added lines go exactly where they stand among the chunk's lines.
-- An `@@ <line>` anchor names a line of the file, whole or by its start, such as a signature up to `(`. A chunk that repeats the anchor line is placed around it, so it can change that line or add lines before it. Any other chunk goes below the anchor and above the next one. A chunk of only `+` lines goes right after the anchor, which has to name only one line.
+- Start each chunk with a bare `@@`. Its context and `-` lines have to match exactly one place, and its `+` lines go exactly where they stand among them. A bare chunk of only `+` lines goes at the end of the file, so give a line beside them as context.
+- When mend reports several places, add context lines that differ between them. An `@@ <line>` anchor names a line of the file, whole or by its start. The chunk then has to match once between it and the next anchor, so an anchor helps when the other copies are above it.
 - To insert before a line, give that line as context after the `+` lines. Before a function, that is the first line of its comment or attribute.
 - Exit 1 means nothing was written. Stderr names the candidate places or the closest one, so correct the chunk from it.
 - `--check --diff` previews a patch. `--revert --then '<command>'` makes a temporary edit such as a mutation check.
