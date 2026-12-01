@@ -241,9 +241,15 @@ impl StreamingPatchParser {
                             chunk.old_lines.is_empty() && chunk.new_lines.is_empty()
                         })
                     {
+                        let fix = if update_line == EMPTY_CHANGE_CONTEXT_MARKER {
+                            "A chunk takes one '@@' line, so drop one."
+                        } else {
+                            "A chunk takes one '@@' line; give the second as a context line."
+                        };
                         return Err(InvalidHunkError {
                             message: format!(
-                                "Unexpected line found in update hunk: '{line}'. Every line should start with ' ' (context line), '+' (added line), or '-' (removed line)"
+                                "'{line}' follows the '@@' on line {} with no lines under it. {fix}",
+                                self.line_number - 1
                             ),
                             line_number: self.line_number,
                         });
@@ -817,9 +823,19 @@ mod tests {
 
         let mut parser = StreamingPatchParser::default();
         assert_eq!(
-            parser.push_delta("*** Begin Patch\n*** Update File: file.txt\n@@\n@@\n"),
+            parser.push_delta("*** Begin Patch\n*** Update File: file.txt\n@@ fn a() {\n@@     b();\n"),
             Err(InvalidHunkError {
-                message: "Unexpected line found in update hunk: '@@'. Every line should start with ' ' (context line), '+' (added line), or '-' (removed line)"
+                message: "'@@     b();' follows the '@@' on line 3 with no lines under it. A chunk takes one '@@' line; give the second as a context line."
+                    .to_string(),
+                line_number: 4,
+            })
+        );
+
+        let mut parser = StreamingPatchParser::default();
+        assert_eq!(
+            parser.push_delta("*** Begin Patch\n*** Update File: file.txt\n@@ fn a() {\n@@\n"),
+            Err(InvalidHunkError {
+                message: "'@@' follows the '@@' on line 3 with no lines under it. A chunk takes one '@@' line, so drop one."
                     .to_string(),
                 line_number: 4,
             })
