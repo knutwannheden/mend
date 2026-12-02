@@ -235,7 +235,7 @@ Use `mend` for hand-written changes to existing files, in place of your edit too
     EOF
 
 - Always quote the delimiter as `<<'EOF'`. Unquoted, the shell expands `$name`, backticks and `$(…)` inside the patch. For a path prefix, pass `-C <dir>`.
-- Chain what depends on the edit with `&&` on the heredoc line. A command on the next line runs even when the patch failed.
+- Chain what depends on the edit with `&&` on the heredoc line. For a long command, end that line with `&&` and write the command after the closing `EOF`. A command that merely follows on the next line runs even when the patch failed.
 - Start each chunk with a bare `@@`. Its context and `-` lines have to match exactly one place, and its `+` lines go exactly where they stand among them. A bare chunk of only `+` lines goes at the end of the file, so give a line beside them as context.
 - When mend reports several places, add context lines that differ between them. An `@@ <line>` anchor names a line of the file, whole or by its start. The chunk then has to match once between it and the next anchor, so an anchor helps when the other copies are above it.
 - To insert before a line, give that line as context after the `+` lines. Before a function, that is the first line of its comment or attribute.
