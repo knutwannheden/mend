@@ -517,7 +517,7 @@ fn repeated_line_error(chunk_label: &str, line: usize) -> ApplyPatchError {
     let line = line + 1;
     ApplyPatchError::DoesNotApply(format!(
         "{chunk_label} repeats line {line} at the end of its added lines\n  \
-         to insert before line {line}, give it as a context line after the `+` lines"
+         to insert before line {line}, give it as a context line only after the `+` lines"
     ))
 }
 

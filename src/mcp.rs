@@ -33,8 +33,8 @@ before anything is written, and nothing is written when one does not fit.
 Each chunk matches exactly one place, and added lines go exactly where they stand among its \
 lines. Most chunks need nothing after `@@`, since their context and removed lines occur once \
 in the file. A bare `@@` chunk of only `+` lines goes at the end of the file, so give a line \
-beside them as context. To insert before a line, give that line as context after the `+` \
-lines. When a chunk matches several places, add context lines that differ between them. An \
+beside them as context. To insert before a line, give that line as context only after the \
+`+` lines. When a chunk matches several places, add context lines that differ between them. An \
 `@@ <line>` anchor names a line of the file, whole or by its start, and the chunk then has to \
 match once between it and the next anchor. A failed call wrote nothing, and its message names \
 the candidate places or the closest one.";

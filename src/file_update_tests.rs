@@ -639,7 +639,7 @@ fn addition_only_chunk_goes_right_after_its_anchor() {
 #[test]
 fn added_lines_that_repeat_the_line_above_them_are_rejected() {
     let file = "fn a() {\n}\n\nfn pct(n: u64) {\n    n\n}\n";
-    let hint = "\n  to insert before line 4, give it as a context line after the `+` lines";
+    let hint = "\n  to insert before line 4, give it as a context line only after the `+` lines";
     assert_eq!(
         error(
             file,
