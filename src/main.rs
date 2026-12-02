@@ -90,7 +90,7 @@ Patch format:
   A chunk of only `+` lines goes right after its @@ anchor line, which has to name
   only one line, or at the end of the file when it has no anchor or ends with
   *** End of File. Without an anchor, give a line beside the added lines as context.
-  To insert before a line, give that line as a context line after the `+` lines.
+  To insert before a line, give that line as a context line only after the `+` lines.
   Before a function with a comment above it, that line is the comment's first line.
   Added lines that end a chunk with a copy of the line just above them are rejected
   when that line opens a block, one the next line is indented deeper than.

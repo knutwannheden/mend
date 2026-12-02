@@ -67,7 +67,7 @@ A chunk of only added lines and no anchor goes at the end of the file. To add li
 +import sys
 ```
 
-To insert before a line, give it as a context line after the `+` lines. Before a function with a comment above it, start the context with the comment's first line, or the added lines go between the comment and the function:
+To insert before a line, give it as a context line only after the `+` lines. Before a function with a comment above it, start the context with the comment's first line, or the added lines go between the comment and the function:
 
 ```
 @@
@@ -238,7 +238,7 @@ Use `mend` for hand-written changes to existing files, in place of your edit too
 - Chain what depends on the edit with `&&` on the heredoc line. For a long command, end that line with `&&` and write the command after the closing `EOF`. A command that merely follows on the next line runs even when the patch failed.
 - Start each chunk with a bare `@@`. Its context and `-` lines have to match exactly one place, and its `+` lines go exactly where they stand among them. A bare chunk of only `+` lines goes at the end of the file, so give a line beside them as context.
 - When mend reports several places, add context lines that differ between them. An `@@ <line>` anchor names a line of the file, whole or by its start. The chunk then has to match once between it and the next anchor, so an anchor helps when the other copies are above it.
-- To insert before a line, give that line as context after the `+` lines. Before a function, that is the first line of its comment or attribute.
+- To insert before a line, give that line as context only after the `+` lines. Before a function, that is the first line of its comment or attribute.
 - Exit 1 means nothing was written. Stderr names the candidate places or the closest one, so correct the chunk from it.
 - `--check --diff` previews a patch. `--revert --then '<command>'` makes a temporary edit such as a mutation check.
 - `--fragment` lets one `-` and one `+` line replace part of a long line. `--all` changes every match. `*** Add File:` on an existing path replaces the file. `mend --help` has the rest.
