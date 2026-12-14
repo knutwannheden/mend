@@ -621,7 +621,8 @@ fn adds_line(chunk: &UpdateFileChunk, anchor: &str) -> bool {
 
 /// The added lines with the indentation that the chunk's lines leave out of the `lines` they
 /// matched, when every one leaves out the same. A patch that drops the indentation of the
-/// lines it replaces drops it from its added lines too.
+/// lines it replaces drops it from its added lines too, unless it drops a single space and the
+/// added lines sit on the file's indentation step.
 fn indented(
     lines: &[String],
     pattern: &[String],
@@ -643,14 +644,15 @@ fn indented(
     }
     let left_out = left_out.filter(|extra| !extra.is_empty())?;
     // Context lines written without their leading space are each one space short, while the
-    // added lines beside them are not. The file's indentation step tells the two apart.
+    // added lines beside them are not. Added lines on the file's indentation step tell the two
+    // apart.
     let step = lines
         .iter()
         .zip(pattern)
         .filter(|(_, pat)| !pat.trim().is_empty())
         .fold(0, |step, (line, _)| gcd(step, indent(line)));
     let on_grid = |width: usize| step > 1 && width.is_multiple_of(step);
-    if !on_grid(left_out.len())
+    if left_out == " "
         && new_slice
             .iter()
             .enumerate()
