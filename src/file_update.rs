@@ -798,7 +798,16 @@ fn closest_place(lines: &[String], pattern: &[String]) -> Option<String> {
             .iter()
             .enumerate()
             .filter(|(_, pat)| significant(pat))
-            .filter_map(|(offset, pat)| Some(similarity(lines.get(start + offset)?, pat)))
+            .filter_map(|(offset, pat)| {
+                let line = lines.get(start + offset)?;
+                // Each decoded escape costs five characters of similarity, so a line with a few
+                // of them would fall below the threshold and never get the escape's hint.
+                Some(if decoded_escape(pat, line).is_some() {
+                    1.0
+                } else {
+                    similarity(line, pat)
+                })
+            })
             .sum()
     };
     let (start, best) = (0..lines.len())
@@ -858,15 +867,26 @@ fn decoded_escape(patch_line: &str, file_line: &str) -> Option<(char, String)> {
             file = rest;
             continue;
         }
-        let escape = file.get(..6).filter(|escape| escape.starts_with("\\u"))?;
-        let named = u32::from_str_radix(&escape[2..], 16)
-            .ok()
-            .and_then(char::from_u32)?;
+        let unit = |at: usize| {
+            file.get(at..at + 6)
+                .filter(|escape| escape.starts_with("\\u"))
+                .filter(|escape| escape[2..].bytes().all(|b| b.is_ascii_hexdigit()))
+                .and_then(|escape| u32::from_str_radix(&escape[2..], 16).ok())
+        };
+        let high = unit(0)?;
+        // A character beyond the Basic Multilingual Plane is escaped as a UTF-16 surrogate pair.
+        let (named, len) = match unit(6) {
+            Some(low) if (0xD800..0xDC00).contains(&high) && (0xDC00..0xE000).contains(&low) => {
+                (0x10000 + ((high - 0xD800) << 10) + (low - 0xDC00), 12)
+            }
+            _ => (high, 6),
+        };
+        let named = char::from_u32(named)?;
         if named != c {
             return None;
         }
-        first.get_or_insert((c, escape.to_string()));
-        file = &file[6..];
+        first.get_or_insert((c, file[..len].to_string()));
+        file = &file[len..];
     }
     file.is_empty().then_some(first).flatten()
 }

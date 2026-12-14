@@ -150,6 +150,27 @@ fn closest_place_says_when_it_differs_only_by_a_decoded_escape() {
          patch: let s = \"x \";\n    \
          file:  let s = \"\\u2028 \";"
     );
+
+    let far_apart = error(
+        "s = \"\\u00e9 and some more text \\u00e8\";\n",
+        "@@\n-s = \"\u{e9} and some more text \u{e8}\";\n+s = \"x\";",
+    );
+    assert!(
+        far_apart
+            .contains("the file has the escape `\\u00e9` where the patch has the character U+00E9"),
+        "{far_apart}"
+    );
+
+    let surrogates = error(
+        "s = \"x\\uD83D\\uDE00\";\n",
+        "@@\n-s = \"x\u{1F600}\";\n+s = \"y\";",
+    );
+    assert!(
+        surrogates.contains(
+            "the file has the escape `\\uD83D\\uDE00` where the patch has the character U+1F600"
+        ),
+        "{surrogates}"
+    );
 }
 
 #[test]
