@@ -108,7 +108,7 @@ Each chunk has to match exactly one place. It is looked for in three steps, and 
 
 A chunk with its own anchor has to match between that anchor and the next one, so steps 2 and 3 do not apply to it. Of several places there, the one that starts on the line right below its anchor wins.
 
-Lines are compared exactly first, then ignoring trailing whitespace, then ignoring leading and trailing whitespace, then with typographic punctuation folded to ASCII. The strictest comparison that matches anywhere decides. When a chunk's lines all leave out the same indentation that the file's lines have, its added lines get that indentation too.
+Lines are compared exactly first, then ignoring trailing whitespace, then ignoring leading and trailing whitespace, then with typographic punctuation folded to ASCII. The strictest comparison that matches anywhere decides. When a chunk's lines all leave out the same indentation that the file's lines have, its added lines get that indentation too. Added lines that fit the file's indentation step keep their own when the left-out part does not fit it, as when context lines lack their leading space.
 
 Two options relax the rules. `--fragment` lets a chunk of one `-` and one `+` line replace part of a line. It applies when no whole line matches, and the part has to occur exactly once where it is looked for. Several chunks may replace different parts of one line. `--all` lets a chunk that matches several places change all of them, and standard error then names the lines.
 

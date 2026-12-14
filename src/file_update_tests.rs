@@ -471,6 +471,28 @@ fn added_lines_keep_their_indentation_when_the_left_out_part_differs_between_lin
 }
 
 #[test]
+fn added_lines_on_the_files_indentation_grid_keep_it_when_the_left_out_part_is_off_it() {
+    // Context lines written without their leading space are each one space short.
+    assert_eq!(
+        updated(
+            "    let s = S {\n        a: 1,\n        c: 3,\n",
+            "@@\n    let s = S {\n        a: 1,\n+        b: 2,\n        c: 3,"
+        )
+        .unwrap(),
+        "    let s = S {\n        a: 1,\n        b: 2,\n        c: 3,\n"
+    );
+
+    assert_eq!(
+        updated(
+            "    let s = S {\n        a: 1,\n        c: 3,\n",
+            "@@\n    let s = S {\n        a: 1,\n+       b: 2,\n        c: 3,"
+        )
+        .unwrap(),
+        "    let s = S {\n        a: 1,\n        b: 2,\n        c: 3,\n"
+    );
+}
+
+#[test]
 fn all_changes_every_place_a_chunk_matches_and_notes_them() {
     let (contents, notes) = applied("x = 1\ny\nx = 1\n", "@@\n-x = 1\n+x = 2", ALL).unwrap();
 
