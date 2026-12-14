@@ -527,6 +527,27 @@ fn all_changes_every_place_of_an_unanchored_chunk_wherever_earlier_chunks_matche
 }
 
 #[test]
+fn all_leaves_an_unanchored_chunk_the_places_an_earlier_chunk_changed() {
+    assert_eq!(
+        applied("a\nb\nc\na\n", "@@\n-a\n-b\n+X\n@@\n-a\n+A", ALL)
+            .unwrap()
+            .0,
+        "X\nc\nA\n"
+    );
+
+    let both = Matching {
+        fragments: true,
+        all: true,
+    };
+    assert_eq!(
+        applied("a q\nb\nc q\n", "@@\n-a q\n-b\n+X\n@@\n-q\n+Q", both)
+            .unwrap()
+            .0,
+        "X\nc Q\n"
+    );
+}
+
+#[test]
 fn all_with_fragments_replaces_every_occurrence_and_notes_them() {
     let both = Matching {
         fragments: true,

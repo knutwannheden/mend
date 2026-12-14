@@ -343,6 +343,46 @@ fn compute_replacements(
                 lines
             }
         };
+        // A chunk searched in the whole file also matches where earlier chunks did, and those
+        // places are left to them, unless no other place is left.
+        let taken_line = |line: usize| {
+            matched
+                .iter()
+                .any(|&(start, len)| start <= line && line < start + len)
+        };
+        let (places, parts) = match in_whole_file && places.len() > 1 {
+            true if parts.is_empty() => {
+                let free: Vec<usize> = places
+                    .iter()
+                    .copied()
+                    .filter(|&idx| {
+                        !(idx..idx + pattern.len()).any(|line| {
+                            taken_line(line) || fragments.iter().any(|&(at, ..)| at == line)
+                        })
+                    })
+                    .collect();
+                match free.is_empty() {
+                    true => (places, parts),
+                    false => (free, parts),
+                }
+            }
+            true => {
+                let free: Vec<(usize, Range<usize>)> = parts
+                    .iter()
+                    .filter(|(line, _)| !taken_line(*line))
+                    .cloned()
+                    .collect();
+                match free.is_empty() {
+                    true => (places, parts),
+                    false => {
+                        let mut lines: Vec<usize> = free.iter().map(|(line, _)| *line).collect();
+                        lines.dedup();
+                        (lines, free)
+                    }
+                }
+            }
+            false => (places, parts),
+        };
         if parts.is_empty()
             && let (Some(&start_idx), Some(context)) =
                 (places.first(), repeated_context_line(chunk, new_slice))
