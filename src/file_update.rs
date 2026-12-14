@@ -170,7 +170,13 @@ fn compute_replacements(
                     _ => None,
                 },
             );
+        // The steps narrow several places down to one, which `--all` does not want. Only an
+        // anchor confines a chunk under `--all`.
+        let in_whole_file = matching.all && section_start.is_none();
         let below = |pattern: &[String]| {
+            if in_whole_file {
+                return seek_sequence(original_lines, pattern, 0, chunk.is_end_of_file);
+            }
             let above_next_anchor = match next_anchor {
                 Some(end) if !chunk.is_end_of_file => {
                     seek_sequence(&original_lines[..end], pattern, line_index, false)
@@ -293,11 +299,14 @@ fn compute_replacements(
                         .filter(|&(line, _)| from <= line && line < to)
                         .collect()
                 };
-                let steps = [
-                    within(line_index, next_anchor.unwrap_or(line_index)),
-                    within(line_index, original_lines.len()),
-                    everywhere.clone(),
-                ];
+                let steps = match in_whole_file {
+                    true => vec![everywhere.clone()],
+                    false => vec![
+                        within(line_index, next_anchor.unwrap_or(line_index)),
+                        within(line_index, original_lines.len()),
+                        everywhere.clone(),
+                    ],
+                };
                 let occurrences = steps
                     .into_iter()
                     .find(|step| !step.is_empty())
@@ -333,6 +342,46 @@ fn compute_replacements(
                     .collect();
                 lines
             }
+        };
+        // A chunk searched in the whole file also matches where earlier chunks did, and those
+        // places are left to them, unless no other place is left.
+        let taken_line = |line: usize| {
+            matched
+                .iter()
+                .any(|&(start, len)| start <= line && line < start + len)
+        };
+        let (places, parts) = match in_whole_file && places.len() > 1 {
+            true if parts.is_empty() => {
+                let free: Vec<usize> = places
+                    .iter()
+                    .copied()
+                    .filter(|&idx| {
+                        !(idx..idx + pattern.len()).any(|line| {
+                            taken_line(line) || fragments.iter().any(|&(at, ..)| at == line)
+                        })
+                    })
+                    .collect();
+                match free.is_empty() {
+                    true => (places, parts),
+                    false => (free, parts),
+                }
+            }
+            true => {
+                let free: Vec<(usize, Range<usize>)> = parts
+                    .iter()
+                    .filter(|(line, _)| !taken_line(*line))
+                    .cloned()
+                    .collect();
+                match free.is_empty() {
+                    true => (places, parts),
+                    false => {
+                        let mut lines: Vec<usize> = free.iter().map(|(line, _)| *line).collect();
+                        lines.dedup();
+                        (lines, free)
+                    }
+                }
+            }
+            false => (places, parts),
         };
         if parts.is_empty()
             && let (Some(&start_idx), Some(context)) =

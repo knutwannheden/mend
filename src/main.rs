@@ -134,7 +134,7 @@ Options:
   --fragment        Let a chunk of one `-` and one `+` line replace part of a line when no
                     whole line matches; the part must occur once where it is looked for
   --all             Let a chunk that matches several places change all of them; stderr
-                    then names the lines
+                    then names the lines. Without an @@ anchor that is every place in the file
   --then <command>  Run <command> with `sh -c` once the patch is applied, keeping the edits if it fails
   --revert          With --then: restore every file when <command> has finished or is interrupted
   -h, --help        Print this help
