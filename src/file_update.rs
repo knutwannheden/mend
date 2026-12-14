@@ -170,7 +170,13 @@ fn compute_replacements(
                     _ => None,
                 },
             );
+        // The steps narrow several places down to one, which `--all` does not want. Only an
+        // anchor confines a chunk under `--all`.
+        let in_whole_file = matching.all && section_start.is_none();
         let below = |pattern: &[String]| {
+            if in_whole_file {
+                return seek_sequence(original_lines, pattern, 0, chunk.is_end_of_file);
+            }
             let above_next_anchor = match next_anchor {
                 Some(end) if !chunk.is_end_of_file => {
                     seek_sequence(&original_lines[..end], pattern, line_index, false)
@@ -293,11 +299,14 @@ fn compute_replacements(
                         .filter(|&(line, _)| from <= line && line < to)
                         .collect()
                 };
-                let steps = [
-                    within(line_index, next_anchor.unwrap_or(line_index)),
-                    within(line_index, original_lines.len()),
-                    everywhere.clone(),
-                ];
+                let steps = match in_whole_file {
+                    true => vec![everywhere.clone()],
+                    false => vec![
+                        within(line_index, next_anchor.unwrap_or(line_index)),
+                        within(line_index, original_lines.len()),
+                        everywhere.clone(),
+                    ],
+                };
                 let occurrences = steps
                     .into_iter()
                     .find(|step| !step.is_empty())

@@ -482,7 +482,7 @@ fn all_changes_every_place_a_chunk_matches_and_notes_them() {
 }
 
 #[test]
-fn all_stays_within_the_step_that_first_has_a_match() {
+fn all_keeps_an_anchored_chunk_between_its_anchor_and_the_next() {
     assert_eq!(
         applied(
             "def a():\n  x\n  x\ndef b():\n  x\n",
@@ -492,6 +492,37 @@ fn all_stays_within_the_step_that_first_has_a_match() {
         .unwrap()
         .0,
         "def a():\n  y\n  y\ndef b():\n  w\n"
+    );
+}
+
+#[test]
+fn all_changes_every_place_of_an_unanchored_chunk_wherever_earlier_chunks_matched() {
+    let (contents, notes) = applied("p\nq\np\nq\n", "@@\n-p\n+P\n@@\n-q\n+Q", ALL).unwrap();
+    assert_eq!(contents, "P\nQ\nP\nQ\n");
+    assert_eq!(
+        notes,
+        [
+            "f.txt: chunk 1 of 2 changed 2 places, at lines 1, 3",
+            "f.txt: chunk 2 of 2 changed 2 places, at lines 2, 4"
+        ]
+    );
+
+    assert_eq!(
+        applied("q\np\nq\n", "@@\n-p\n+P\n@@\n-q\n+Q", ALL)
+            .unwrap()
+            .0,
+        "Q\nP\nQ\n"
+    );
+
+    let both = Matching {
+        fragments: true,
+        all: true,
+    };
+    assert_eq!(
+        applied("a q\np\nc q\n", "@@\n-p\n+P\n@@\n-q\n+Q", both)
+            .unwrap()
+            .0,
+        "a Q\nP\nc Q\n"
     );
 }
 
