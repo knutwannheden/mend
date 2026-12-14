@@ -885,7 +885,16 @@ fn closest_place(lines: &[String], pattern: &[String]) -> Option<String> {
             .iter()
             .enumerate()
             .filter(|(_, pat)| significant(pat))
-            .filter_map(|(offset, pat)| Some(similarity(lines.get(start + offset)?, pat)))
+            .filter_map(|(offset, pat)| {
+                let line = lines.get(start + offset)?;
+                // Each decoded escape costs five characters of similarity, so a line with a few
+                // of them would fall below the threshold and never get the escape's hint.
+                Some(if decoded_escape(pat, line).is_some() {
+                    1.0
+                } else {
+                    similarity(line, pat)
+                })
+            })
             .sum()
     };
     let (start, best) = (0..lines.len())
@@ -914,14 +923,59 @@ fn closest_place(lines: &[String], pattern: &[String]) -> Option<String> {
                 file_line.map_or("<end of file>".to_string(), String::clone),
             ),
         };
+    let decoded = file_line
+        .and_then(|line| decoded_escape(&pattern[differs], line))
+        .map_or(String::new(), |(named, escape)| {
+            format!(
+                "\n  the file has the escape `{escape}` where the patch has the character U+{:04X}\n  \
+                 the escape was decoded before mend read the patch, so write its backslash as `\\u005c`",
+                named as u32
+            )
+        });
     Some(format!(
         "closest is at line {} ({equal} of {} lines match); line {} differs{column}:\n    \
          patch: {patch_shown}\n    \
-         file:  {file_shown}",
+         file:  {file_shown}{decoded}",
         start + 1,
         pattern.len(),
         start + differs + 1,
     ))
+}
+
+/// The first `\uXXXX` escape of `file_line` that `patch_line` holds as the character it
+/// stands for, when the two lines are otherwise the same. Something between the author and
+/// mend, such as an agent's tool call, may decode such escapes.
+fn decoded_escape(patch_line: &str, file_line: &str) -> Option<(char, String)> {
+    let (mut patch, mut file) = (patch_line.trim(), file_line.trim());
+    let mut first = None;
+    while let Some(c) = patch.chars().next() {
+        patch = &patch[c.len_utf8()..];
+        if let Some(rest) = file.strip_prefix(c) {
+            file = rest;
+            continue;
+        }
+        let unit = |at: usize| {
+            file.get(at..at + 6)
+                .filter(|escape| escape.starts_with("\\u"))
+                .filter(|escape| escape[2..].bytes().all(|b| b.is_ascii_hexdigit()))
+                .and_then(|escape| u32::from_str_radix(&escape[2..], 16).ok())
+        };
+        let high = unit(0)?;
+        // A character beyond the Basic Multilingual Plane is escaped as a UTF-16 surrogate pair.
+        let (named, len) = match unit(6) {
+            Some(low) if (0xD800..0xDC00).contains(&high) && (0xDC00..0xE000).contains(&low) => {
+                (0x10000 + ((high - 0xD800) << 10) + (low - 0xDC00), 12)
+            }
+            _ => (high, 6),
+        };
+        let named = char::from_u32(named)?;
+        if named != c {
+            return None;
+        }
+        first.get_or_insert((c, file[..len].to_string()));
+        file = &file[len..];
+    }
+    file.is_empty().then_some(first).flatten()
 }
 
 /// Cuts two long lines down to the stretch where they differ and a little of what surrounds

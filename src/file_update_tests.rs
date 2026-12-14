@@ -126,6 +126,54 @@ fn anchor_selects_one_of_several_matching_places() {
 }
 
 #[test]
+fn closest_place_says_when_it_differs_only_by_a_decoded_escape() {
+    assert_eq!(
+        error(
+            "let s = \"\\u2028 \";\n",
+            "@@\n-let s = \"\u{2028} \";\n+let s = \"x\";"
+        ),
+        "f.txt: chunk 1 of 1 matches nothing\n  \
+         closest is at line 1 (0 of 1 lines match); line 1 differs:\n    \
+         patch: let s = \"\u{2028} \";\n    \
+         file:  let s = \"\\u2028 \";\n  \
+         the file has the escape `\\u2028` where the patch has the character U+2028\n  \
+         the escape was decoded before mend read the patch, so write its backslash as `\\u005c`"
+    );
+
+    assert_eq!(
+        error(
+            "let s = \"\\u2028 \";\n",
+            "@@\n-let s = \"x \";\n+let s = \"y\";"
+        ),
+        "f.txt: chunk 1 of 1 matches nothing\n  \
+         closest is at line 1 (0 of 1 lines match); line 1 differs:\n    \
+         patch: let s = \"x \";\n    \
+         file:  let s = \"\\u2028 \";"
+    );
+
+    let far_apart = error(
+        "s = \"\\u00e9 and some more text \\u00e8\";\n",
+        "@@\n-s = \"\u{e9} and some more text \u{e8}\";\n+s = \"x\";",
+    );
+    assert!(
+        far_apart
+            .contains("the file has the escape `\\u00e9` where the patch has the character U+00E9"),
+        "{far_apart}"
+    );
+
+    let surrogates = error(
+        "s = \"x\\uD83D\\uDE00\";\n",
+        "@@\n-s = \"x\u{1F600}\";\n+s = \"y\";",
+    );
+    assert!(
+        surrogates.contains(
+            "the file has the escape `\\uD83D\\uDE00` where the patch has the character U+1F600"
+        ),
+        "{surrogates}"
+    );
+}
+
+#[test]
 fn chunk_matching_nothing_reports_the_closest_place_and_its_first_difference() {
     assert_eq!(
         error(

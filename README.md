@@ -241,6 +241,7 @@ Use `mend` for hand-written changes to existing files, in place of your edit too
 - To insert before a line, give that line as context only after the `+` lines. Before a function, that is the first line of its comment or attribute.
 - Exit 1 means nothing was written. Stderr names the candidate places or the closest one, so correct the chunk from it.
 - `--check --diff` previews a patch. `--revert --then '<command>'` makes a temporary edit such as a mutation check.
+- A `\uXXXX` escape in a patch line can reach mend as the character it names, because the tool call decoded it. To keep an escape such as `\u2028`, write its backslash as `\u005c`.
 - `--fragment` lets one `-` and one `+` line replace part of a long line. `--all` changes every match. `*** Add File:` on an existing path replaces the file. `mend --help` has the rest.
 ````
 
