@@ -471,6 +471,37 @@ fn added_lines_keep_their_indentation_when_the_left_out_part_differs_between_lin
 }
 
 #[test]
+fn added_lines_on_the_files_indentation_grid_keep_it_when_one_space_is_left_out() {
+    // Context lines written without their leading space are each one space short.
+    assert_eq!(
+        updated(
+            "    let s = S {\n        a: 1,\n        c: 3,\n",
+            "@@\n    let s = S {\n        a: 1,\n+        b: 2,\n        c: 3,"
+        )
+        .unwrap(),
+        "    let s = S {\n        a: 1,\n        b: 2,\n        c: 3,\n"
+    );
+
+    assert_eq!(
+        updated(
+            "    let s = S {\n        a: 1,\n        c: 3,\n",
+            "@@\n    let s = S {\n        a: 1,\n+       b: 2,\n        c: 3,"
+        )
+        .unwrap(),
+        "    let s = S {\n        a: 1,\n        b: 2,\n        c: 3,\n"
+    );
+}
+
+#[test]
+fn added_lines_get_a_left_out_part_wider_than_a_space_even_on_the_indentation_grid() {
+    // Lines all at multiples of four can still sit in a file indented by two.
+    assert_eq!(
+        updated("    foo(\n    );\n", "@@\n   foo(\n+    arg,\n   );").unwrap(),
+        "    foo(\n      arg,\n    );\n"
+    );
+}
+
+#[test]
 fn all_changes_every_place_a_chunk_matches_and_notes_them() {
     let (contents, notes) = applied("x = 1\ny\nx = 1\n", "@@\n-x = 1\n+x = 2", ALL).unwrap();
 

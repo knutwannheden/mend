@@ -422,7 +422,12 @@ fn compute_replacements(
             }
             if whole_lines {
                 matched.push((start_idx, pattern.len()));
-                let indented = indented(&original_lines[start_idx..], pattern, new_slice);
+                let indented = indented(
+                    &original_lines[start_idx..],
+                    pattern,
+                    new_slice,
+                    &chunk.context_line_indices,
+                );
                 let new_lines = indented.as_deref().unwrap_or(new_slice);
                 let pushed = replacements.len();
                 push_replacements(&mut replacements, chunk, pattern, new_lines, start_idx);
@@ -665,8 +670,14 @@ fn adds_line(chunk: &UpdateFileChunk, anchor: &str) -> bool {
 
 /// The added lines with the indentation that the chunk's lines leave out of the `lines` they
 /// matched, when every one leaves out the same. A patch that drops the indentation of the
-/// lines it replaces drops it from its added lines too.
-fn indented(lines: &[String], pattern: &[String], new_slice: &[String]) -> Option<Vec<String>> {
+/// lines it replaces drops it from its added lines too, unless it drops a single space and the
+/// added lines sit on the file's indentation step.
+fn indented(
+    lines: &[String],
+    pattern: &[String],
+    new_slice: &[String],
+    context: &[(usize, usize)],
+) -> Option<Vec<String>> {
     let indent = |s: &str| s.len() - s.trim_start().len();
     let mut left_out: Option<&str> = None;
     for (line, pat) in lines
@@ -681,11 +692,38 @@ fn indented(lines: &[String], pattern: &[String], new_slice: &[String]) -> Optio
         left_out = Some(extra);
     }
     let left_out = left_out.filter(|extra| !extra.is_empty())?;
+    // Context lines written without their leading space are each one space short, while the
+    // added lines beside them are not. Added lines on the file's indentation step tell the two
+    // apart.
+    let step = lines
+        .iter()
+        .zip(pattern)
+        .filter(|(_, pat)| !pat.trim().is_empty())
+        .fold(0, |step, (line, _)| gcd(step, indent(line)));
+    let on_grid = |width: usize| step > 1 && width.is_multiple_of(step);
+    if left_out == " "
+        && new_slice
+            .iter()
+            .enumerate()
+            .filter(|&(at, line)| {
+                !line.trim().is_empty() && !context.iter().any(|&(_, new)| new == at)
+            })
+            .all(|(_, line)| on_grid(indent(line)))
+    {
+        return None;
+    }
     let indented = new_slice.iter().map(|line| match line.trim().is_empty() {
         true => line.clone(),
         false => format!("{left_out}{line}"),
     });
     Some(indented.collect())
+}
+
+fn gcd(a: usize, b: usize) -> usize {
+    match b {
+        0 => a,
+        _ => gcd(b, a % b),
+    }
 }
 
 /// Adds the replacements that turn the lines a chunk matched at `start_idx` into its new
